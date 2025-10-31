@@ -1,20 +1,24 @@
-module fifo_wrapper(
+module fifo_wrapper #(
+	parameter C_AXI_ID_WIDTH = 8,
+	parameter C_AXI_ADDR_WIDTH = 32,
+	parameter C_AXI_DATA_WIDTH = 64
+)(
 	input					aclk,
 	input					aresetn,
 	input					hclk,
 	input					hresetn,
 	//addr_fifo
-	input		[31:0]		axi_addr,
+	input		[C_AXI_ADDR_WIDTH-1:0]		axi_addr,
 	input					addr_w_en,
 	input					addr_r_en,
-	output		[31:0]		ahb_addr,
+	output		[C_AXI_ADDR_WIDTH-1:0]		ahb_addr,
 	output					addr_fifo_full,
 	output					addr_fifo_empty,
 	//data_fifo
-	input		[63:0]		axi_data,
+	input		[C_AXI_DATA_WIDTH-1:0]		axi_data,
 	input					data_w_en,
 	input					data_r_en,
-	output		[63:0]		ahb_data,
+	output		[C_AXI_DATA_WIDTH-1:0]		ahb_data,
 	output					data_fifo_full,
 	output					data_fifo_empty,
 	// write or read state fifo (1 write   0 read)
@@ -25,10 +29,10 @@ module fifo_wrapper(
 	output					state_fifo_full,
 	output					state_fifo_empty,
 	//id_send_fifo
-	input		[8:0]		axi_id,
+	input		[C_AXI_ID_WIDTH:0]		axi_id,
 	input					id_send_w_en,
 	input					id_send_r_en,
-	output		[8:0]		ahb_id,
+	output		[C_AXI_ID_WIDTH:0]		ahb_id,
 	output					id_send_fifo_full,
 	output					id_send_fifo_empty,
 	//size_fifo
@@ -39,10 +43,10 @@ module fifo_wrapper(
 	output					size_fifo_full,
 	output					size_fifo_empty,
 	//rdata_fifo
-	input		[63:0]		ahb_rdata,
+	input		[C_AXI_DATA_WIDTH-1:0]		ahb_rdata,
 	input					rdata_w_en,
 	input					rdata_r_en,
-	output		[63:0]		axi_rdata,
+	output		[C_AXI_DATA_WIDTH-1:0]		axi_rdata,
 	output					rdata_fifo_full,
 	output					rdata_fifo_empty,
 	//resp_fifo
@@ -53,17 +57,19 @@ module fifo_wrapper(
 	output					resp_fifo_full,
 	output					resp_fifo_empty,
 	//id_resp
-	input		[9:0]		ahb_id_resp,
+	input		[C_AXI_ID_WIDTH+1:0]		ahb_id_resp,
 	input					id_resp_w_en,
 	input					id_resp_r_en,
-	output		[9:0]		axi_id_resp,
+	output		[C_AXI_ID_WIDTH+1:0]		axi_id_resp,
 	output					id_resp_fifo_full,
 	output					id_resp_fifo_empty
 );
 
 //ahb to axi
 
-id_resp_fifo id_resp_fifo(
+id_resp_fifo #(
+	.C_DATA_WIDTH(C_AXI_ID_WIDTH+2)
+) id_resp_fifo(
     .wclk(hclk),
     .rclk(aclk),
     .resetn(aresetn),
@@ -87,7 +93,9 @@ resp_fifo resp_fifo_mod(
     .empty(resp_fifo_empty)
 );
 
-rdata_fifo rdata_fifo_mod(
+rdata_fifo #(
+	.C_DATA_WIDTH(C_AXI_DATA_WIDTH)
+) rdata_fifo_mod(
     .wclk(hclk),
     .rclk(aclk),
     .resetn(aresetn),
@@ -114,7 +122,9 @@ size_fifo size_fifo_mod(
     .empty(size_fifo_empty)
 );
 
-id_send_fifo id_send_fifo_mod(
+id_send_fifo #(
+	.C_DATA_WIDTH(C_AXI_ID_WIDTH+1)
+) id_send_fifo_mod(
     .wclk(aclk),
     .rclk(hclk),
     .resetn(aresetn),
@@ -138,7 +148,9 @@ write_fifo write_fifo_mod(
     .empty(state_fifo_empty)
 );
 
-data_fifo data_fifo_mod(
+data_fifo #(
+	.C_DATA_WIDTH(C_AXI_DATA_WIDTH)
+) data_fifo_mod(
     .wclk(aclk),
     .rclk(hclk),
     .resetn(aresetn),
@@ -150,7 +162,9 @@ data_fifo data_fifo_mod(
     .empty(data_fifo_empty)
 );
 
-addr_fifo addr_fifo_mod(
+addr_fifo #(
+	.C_DATA_WIDTH(C_AXI_ADDR_WIDTH)
+) addr_fifo_mod(
     .wclk(aclk),
     .rclk(hclk),
     .resetn(aresetn),

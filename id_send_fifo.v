@@ -1,15 +1,17 @@
-module id_send_fifo(
-    input                   	wclk,
-    input                   	rclk,
-    input                   	resetn,
-    input       [8:0]	      	data_in,
-    input                   	write_en,
-    input                   	read_en,
-    output      [8:0]	    	data_out,
-    output                  	full,
-    output                  	empty
+module id_send_fifo #(
+	parameter C_DATA_WIDTH = 9
+)(
+    input                  	wclk,
+    input                  	rclk,
+    input                  	resetn,
+    input       [C_DATA_WIDTH-1:0]	     	data_in,
+    input                  	write_en,
+    input                  	read_en,
+    output      [C_DATA_WIDTH-1:0]	   	data_out,
+    output                 	full,
+    output                 	empty
 );
-    reg     	[8:0]        	ram[15:0];
+    reg    	[C_DATA_WIDTH-1:0]       	ram[15:0];
     reg     	[4:0]        	write_addr_wclk;
     reg     	[4:0]        	read_addr_rclk;
 
@@ -59,22 +61,22 @@ module id_send_fifo(
 
     always@(posedge wclk or negedge resetn)//data out
 		if(!resetn)begin
-			ram[0] <= 9'b0;
-			ram[1] <= 9'b0;
-			ram[2] <= 9'b0;
-			ram[3] <= 9'b0;
-			ram[4] <= 9'b0;
-			ram[5] <= 9'b0;
-			ram[6] <= 9'b0;
-			ram[7] <= 9'b0;
-			ram[8] <= 9'b0;
-			ram[9] <= 9'b0;
-			ram[10] <= 9'b0;
-			ram[11] <= 9'b0;
-			ram[12] <= 9'b0;
-			ram[13] <= 9'b0;
-			ram[14] <= 9'b0;
-			ram[15] <= 9'b0;
+			ram[0] <= {C_DATA_WIDTH{1'b0}};
+			ram[1] <= {C_DATA_WIDTH{1'b0}};
+			ram[2] <= {C_DATA_WIDTH{1'b0}};
+			ram[3] <= {C_DATA_WIDTH{1'b0}};
+			ram[4] <= {C_DATA_WIDTH{1'b0}};
+			ram[5] <= {C_DATA_WIDTH{1'b0}};
+			ram[6] <= {C_DATA_WIDTH{1'b0}};
+			ram[7] <= {C_DATA_WIDTH{1'b0}};
+			ram[8] <= {C_DATA_WIDTH{1'b0}};
+			ram[9] <= {C_DATA_WIDTH{1'b0}};
+			ram[10] <= {C_DATA_WIDTH{1'b0}};
+			ram[11] <= {C_DATA_WIDTH{1'b0}};
+			ram[12] <= {C_DATA_WIDTH{1'b0}};
+			ram[13] <= {C_DATA_WIDTH{1'b0}};
+			ram[14] <= {C_DATA_WIDTH{1'b0}};
+			ram[15] <= {C_DATA_WIDTH{1'b0}};
 		end
         else if(full == 1'b0 && write_en == 1'b1)
             ram[write_addr_wclk[3:0]] <= data_in;
@@ -85,7 +87,7 @@ module id_send_fifo(
                   (write_addr_gray_wclk[2:0] == read_addr_gray_wclk1[2:0])?1'b1:1'b0:1'b0:1'b0;
     assign empty = (write_addr_gray_rclk1 == read_addr_gray_rclk)?1'b1:1'b0;
     
-	assign data_out = ((read_en == 1'b1) && (empty != 1'b1))?ram[read_addr_rclk[3:0]]:31'b0;
+	assign data_out = ((read_en == 1'b1) && (empty != 1'b1))?ram[read_addr_rclk[3:0]]:{C_DATA_WIDTH{1'b0}};
     
 	assign write_addr_gray_wclk = (write_addr_wclk>>1)^write_addr_wclk;
     assign read_addr_gray_rclk = (read_addr_rclk>>1)^read_addr_rclk;

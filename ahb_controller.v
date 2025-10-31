@@ -1,28 +1,32 @@
-module ahb_controller(
+module ahb_controller #(
+	parameter C_AXI_ID_WIDTH = 8,
+	parameter C_AXI_ADDR_WIDTH = 32,
+	parameter C_AXI_DATA_WIDTH = 64
+)(
 	input					hclk,
 	input					hresetn,
 	//ahb output
-	output reg	[31:0]		haddr,
+	output reg	[C_AXI_ADDR_WIDTH-1:0]		haddr,
 	output reg	[1:0]		htrans,
 	output reg				hwrite,
 	output reg	[2:0]		hsize,
 	output reg	[2:0]		hburst,
-	output reg 	[63:0]		hwdata,
+	output reg 	[C_AXI_DATA_WIDTH-1:0]		hwdata,
 	output reg 				hbusreq,
 	output reg				hlock,
 	//ahb input
-	input		[63:0]		hrdata,
+	input		[C_AXI_DATA_WIDTH-1:0]		hrdata,
 	input					hready,
 	input		[1:0]		hresp,
 	input					hgrant,
 	input		[3:0]		hmaster,
 	//addr_fifo in
 	output 					addr_r_en,
-	input		[31:0]		ahb_addr,
+	input		[C_AXI_ADDR_WIDTH-1:0]		ahb_addr,
 	input					addr_fifo_empty,
 	//data_fifo in
 	output 					data_r_en,
-	input		[63:0]		ahb_data,
+	input		[C_AXI_DATA_WIDTH-1:0]		ahb_data,
 	input					data_fifo_empty,
 	// write or read state fifo (1 write   0 read) in
 	output 					state_r_en,
@@ -30,7 +34,7 @@ module ahb_controller(
 	input					state_fifo_empty,
 	//id_send_fifo in
 	output 					id_send_r_en,
-	input		[8:0]		ahb_id,
+	input		[C_AXI_ID_WIDTH:0]		ahb_id,
 	input					id_send_fifo_empty,
 	//size_fifo in
 	output 					size_r_en,
@@ -38,7 +42,7 @@ module ahb_controller(
 	input					size_fifo_empty,
 	//rdata_fifo out
 	output 					rdata_w_en,
-	output reg	[63:0]		ahb_rdata,
+	output reg	[C_AXI_DATA_WIDTH-1:0]		ahb_rdata,
 	input					rdata_fifo_full,
 	//resp_fifo out
 	output 					resp_w_en,
@@ -46,7 +50,7 @@ module ahb_controller(
 	input					resp_fifo_full,
 	//id_resp out
 	output 					id_resp_w_en,
-	output reg	[9:0]		ahb_id_resp,
+	output reg	[C_AXI_ID_WIDTH+1:0]		ahb_id_resp,
 	input					id_resp_fifo_full
 );
 
@@ -68,7 +72,7 @@ module ahb_controller(
 	assign fifo_w_access = rdata_fifo_full|resp_fifo_full|id_resp_fifo_full;
 
 	reg			[4:0]		cstate,nstate;
-	reg			[8:0]		id_reg;
+	reg			[C_AXI_ID_WIDTH:0]		id_reg;
 
 	//addr_fifo in
 	reg						addr_r_en_reg;
@@ -151,13 +155,13 @@ module ahb_controller(
 	always@(posedge hclk or negedge hresetn)
 		if(!hresetn)begin
 			//ahb output
-			haddr <= 32'b0;
+			haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 			htrans <= 2'b0;
 			hwrite <= 1'b1;
 			hsize <= 3'b0;
 			hburst <= 3'b0;
-			hwdata <= 64'b0;
-			id_reg <= 9'b0;
+			hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
+			id_reg <= {C_AXI_ID_WIDTH+1{1'b0}};
 			//addr_fifo in
 			addr_r_en_reg <= 1'b0;
 			//data_fifo in
@@ -170,26 +174,26 @@ module ahb_controller(
 			size_r_en_reg <= 1'b0;
 			//rdata_fifo out
 			rdata_w_en_reg <= 1'b0;
-			ahb_rdata <= 64'b0;
+			ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 			//resp_fifo out
 			resp_w_en_reg <= 1'b0;
 			ahb_resp <= 2'b0;
 			//id_resp out
 			id_resp_w_en_reg <= 1'b0;
-			ahb_id_resp <= 10'b0;
+			ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 			read_lock <= 1'b0;
 		end
 		else
 			case(cstate)
 				IDLE:begin
 					if(ahb_access == 1'b1 && hready == 1'b1 && fifo_r_control_access == 1'b0)begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
-						hwdata <= 64'b0;
-						id_reg <= 9'b0;
+						hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
+						id_reg <= {C_AXI_ID_WIDTH+1{1'b0}};
 
 						addr_r_en_reg <= 1'b1;
 						data_r_en_reg <= 1'b0;
@@ -198,21 +202,21 @@ module ahb_controller(
 						size_r_en_reg <= 1'b1;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 						read_lock <= 1'b0;
 					end
 					else begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
-						hwdata <= 64'b0;
-						id_reg <= 9'b0;
+						hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
+						id_reg <= {C_AXI_ID_WIDTH+1{1'b0}};
 
 						addr_r_en_reg <= 1'b0;
 						data_r_en_reg <= 1'b0;
@@ -221,11 +225,11 @@ module ahb_controller(
 						size_r_en_reg <= 1'b0;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 						read_lock <= 1'b0;
 					end
 				end
@@ -236,7 +240,7 @@ module ahb_controller(
 						hwrite <= ahb_write;
 						hsize <= ahb_size;
 						hburst <= 3'b0;
-						hwdata <= 64'b0;
+						hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						id_reg <= ahb_id;
 
 						addr_r_en_reg <= 1'b1;
@@ -246,21 +250,21 @@ module ahb_controller(
 						size_r_en_reg <= 1'b1;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 						read_lock <= 1'b0;
 					end
 					else begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
-						hwdata <= 64'b0;
-						id_reg <= 9'b0;
+						hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
+						id_reg <= {C_AXI_ID_WIDTH+1{1'b0}};
 
 						addr_r_en_reg <= 1'b1;
 						data_r_en_reg <= 1'b0;
@@ -269,11 +273,11 @@ module ahb_controller(
 						size_r_en_reg <= 1'b1;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 						read_lock <= 1'b0;
 					end
 				end
@@ -294,20 +298,20 @@ module ahb_controller(
 						size_r_en_reg <= 1'b1;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b1;
 						ahb_id_resp <= {hwrite,id_reg};
 					end
 					else if(hready == 1'b1 && fifo_r_control_access == 1'b1)begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
 						hwdata <= ahb_data;
-						id_reg <= 9'b0;
+						id_reg <= {C_AXI_ID_WIDTH+1{1'b0}};
 
 						addr_r_en_reg <= 1'b0;
 						data_r_en_reg <= 1'b1;
@@ -316,7 +320,7 @@ module ahb_controller(
 						size_r_en_reg <= 1'b0;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b1;
@@ -339,11 +343,11 @@ module ahb_controller(
 						size_r_en_reg <= 1'b1;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 					end
 				end	
 				DATA_PHASE:begin
@@ -370,13 +374,13 @@ module ahb_controller(
 						ahb_id_resp <= {hwrite,id_reg};
 					end
 					else if(hready == 1'b1 && fifo_r_control_access == 1'b1 && fifo_r_data_access == 1'b0 && read_lock == 1'b0)begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
 						hwdata <= ahb_data;
-						id_reg <= 9'b0;
+						id_reg <= {C_AXI_ID_WIDTH+1{1'b0}};
 						read_lock <= 1'b1;
 
 						addr_r_en_reg <= 1'b0;
@@ -393,13 +397,13 @@ module ahb_controller(
 						ahb_id_resp <= {hwrite,id_reg};
 					end
 					else if(hready == 1'b1 && fifo_r_control_access == 1'b1 && (fifo_r_data_access == 1'b1 || (fifo_r_data_access == 1'b0 && read_lock == 1'b1)))begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
-						hwdata <= 64'b0;
-						id_reg <= 9'b0;
+						hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
+						id_reg <= {C_AXI_ID_WIDTH+1{1'b0}};
 
 						addr_r_en_reg <= 1'b0;
 						data_r_en_reg <= 1'b0;
@@ -412,7 +416,7 @@ module ahb_controller(
 						resp_w_en_reg <= 1'b1;
 						ahb_resp <= hresp;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 					end
 					else if(hready == 1'b0)begin
 						haddr <= haddr;
@@ -431,7 +435,7 @@ module ahb_controller(
 						
 						if(fifo_r_control_access == 1'b0)begin
 							rdata_w_en_reg <= 1'b0;
-							ahb_rdata <= 64'b0;
+							ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 							resp_w_en_reg <= 1'b0;
 							ahb_resp <= 2'b0;
 							id_resp_w_en_reg <= 1'b1;
@@ -439,22 +443,22 @@ module ahb_controller(
 						end
 						else begin
 							rdata_w_en_reg <= 1'b0;
-							ahb_rdata <= 64'b0;
+							ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 							resp_w_en_reg <= 1'b0;
 							ahb_resp <= 2'b0;
 							id_resp_w_en_reg <= 1'b0;
-							ahb_id_resp <= 10'b0;
+							ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 						end
 					end
 				end
 				END_PHASE:begin
 					if(hready == 1'b1 && fifo_r_control_access == 1'b0)begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
-						hwdata <= 64'b0;
+						hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
 
 						addr_r_en_reg <= 1'b1;
 						data_r_en_reg <= 1'b0;
@@ -463,19 +467,19 @@ module ahb_controller(
 						size_r_en_reg <= 1'b1;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 					end	
 					else begin
-						haddr <= 32'b0;
+						haddr <= {C_AXI_ADDR_WIDTH{1'b0}};
 						htrans <= 2'b0;
 						hwrite <= 1'b1;
 						hsize <= 3'b0;
 						hburst <= 3'b0;
-						hwdata <= 64'b0;
+						hwdata <= {C_AXI_DATA_WIDTH{1'b0}};
 
 						addr_r_en_reg <= 1'b0;
 						data_r_en_reg <= 1'b0;
@@ -484,11 +488,11 @@ module ahb_controller(
 						size_r_en_reg <= 1'b0;
 
 						rdata_w_en_reg <= 1'b0;
-						ahb_rdata <= 64'b0;
+						ahb_rdata <= {C_AXI_DATA_WIDTH{1'b0}};
 						resp_w_en_reg <= 1'b0;
 						ahb_resp <= 2'b0;
 						id_resp_w_en_reg <= 1'b0;
-						ahb_id_resp <= 10'b0;
+						ahb_id_resp <= {C_AXI_ID_WIDTH+2{1'b0}};
 					end 
 				end
 			endcase

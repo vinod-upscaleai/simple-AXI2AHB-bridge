@@ -1,37 +1,41 @@
-module axi_controller(
+module axi_controller #(
+	parameter C_AXI_ID_WIDTH = 8,
+	parameter C_AXI_ADDR_WIDTH = 32,
+	parameter C_AXI_DATA_WIDTH = 64
+)(
 	input					aclk,
 	input					aresetn,
 
 	//axi2fifo
 	//aw channel
-	input		[7:0]		awid,
-	input		[31:0]		awaddr,
+	input		[C_AXI_ID_WIDTH-1:0]		awid,
+	input		[C_AXI_ADDR_WIDTH-1:0]		awaddr,
 	input		[7:0]		awlen,
 	input		[2:0]		awsize,
 	input		[1:0]		awburst,
 	input					awvalid,
 	output 					awready,
 	//w channel
-	input		[7:0]		wid,
-	input		[63:0]		wdata,
-	input		[7:0]		wstrb,
+	input		[C_AXI_ID_WIDTH-1:0]		wid,
+	input		[C_AXI_DATA_WIDTH-1:0]		wdata,
+	input		[C_AXI_DATA_WIDTH/8-1:0]	wstrb,
 	input					wlast,
 	input					wvalid,
 	output 					wready,
 	//ar channel
-	input		[7:0]		arid,
-	input		[31:0]		araddr,
+	input		[C_AXI_ID_WIDTH-1:0]		arid,
+	input		[C_AXI_ADDR_WIDTH-1:0]		araddr,
 	input		[7:0]		arlen,
 	input		[2:0]		arsize,
 	input		[1:0]		arburst,
 	input					arvalid,
 	output 					arready,
 	//addr fifo in
-	output 		[31:0]		axi_addr,
+	output 		[C_AXI_ADDR_WIDTH-1:0]		axi_addr,
 	output 					addr_w_en,
 	input					addr_fifo_full,
 	//data fifo in
-	output 		[63:0]		axi_data,
+	output 		[C_AXI_DATA_WIDTH-1:0]		axi_data,
 	output 					data_w_en,
 	input					data_fifo_full,
 	//write fifo in
@@ -39,7 +43,7 @@ module axi_controller(
 	output 					state_w_en,
 	input					state_fifo_full,
 	//id_send fifo in
-	output 		[8:0]		axi_id,
+	output 		[C_AXI_ID_WIDTH:0]		axi_id,
 	output 					id_send_w_en,
 	input					id_send_fifo_full,
 	//size fifo
@@ -50,7 +54,7 @@ module axi_controller(
 	//fifo2axi
 	//rdata_fifo
 	output					rdata_r_en,
-	input		[63:0]		axi_rdata,
+	input		[C_AXI_DATA_WIDTH-1:0]		axi_rdata,
 	input					rdata_fifo_empty,
 	//resp_fifo
 	output					resp_r_en,
@@ -58,23 +62,27 @@ module axi_controller(
 	input					resp_fifo_empty,
 	//id_resp
 	output					id_resp_r_en,
-	input		[9:0]		axi_id_resp,
+	input		[C_AXI_ID_WIDTH+1:0]		axi_id_resp,
 	input					id_resp_fifo_empty,
 	//b response
-	output 		[7:0]		bid,
+	output 		[C_AXI_ID_WIDTH-1:0]		bid,
 	output 		[1:0]		bresp,
 	output 					bvalid,
 	input					bready,
 	//r response
-	output 		[7:0]		rid,
-	output 		[63:0]		rdata,
+	output 		[C_AXI_ID_WIDTH-1:0]		rid,
+	output 		[C_AXI_DATA_WIDTH-1:0]		rdata,
 	output 		[1:0]		rresp,
 	output 					rlast,
 	output 					rvalid,
 	input					rready
 );
 
-axi2fifo u0(
+axi2fifo #(
+	.C_AXI_ID_WIDTH(C_AXI_ID_WIDTH),
+	.C_AXI_ADDR_WIDTH(C_AXI_ADDR_WIDTH),
+	.C_AXI_DATA_WIDTH(C_AXI_DATA_WIDTH)
+) u0(
 	.aclk(aclk),
 	.aresetn(aresetn),
 
@@ -122,7 +130,10 @@ axi2fifo u0(
 	.size_fifo_full(size_fifo_full)
 );//rlast state set at highest bit of id fifo
 
-fifo2axi u1(
+fifo2axi #(
+	.C_AXI_ID_WIDTH(C_AXI_ID_WIDTH),
+	.C_AXI_DATA_WIDTH(C_AXI_DATA_WIDTH)
+) u1(
 	.aclk(aclk),
 	.aresetn(aresetn),
 

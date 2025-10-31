@@ -1,4 +1,8 @@
-module axi2ahb_bridge_top(
+module axi2ahb_bridge_top #(
+	parameter C_AXI_ID_WIDTH = 8,
+	parameter C_AXI_ADDR_WIDTH = 32,
+	parameter C_AXI_DATA_WIDTH = 64
+)(
 	input					aclk,
 	input					aresetn,
 	input 					hclk,
@@ -6,36 +10,36 @@ module axi2ahb_bridge_top(
 
 	//axi side
 	//aw channel
-	input		[7:0]		awid,
-	input		[31:0]		awaddr,
+	input		[C_AXI_ID_WIDTH-1:0]		awid,
+	input		[C_AXI_ADDR_WIDTH-1:0]	awaddr,
 	input		[7:0]		awlen,
 	input		[2:0]		awsize,
 	input		[1:0]		awburst,
 	input					awvalid,
 	output 					awready,
 	//w channel
-	input		[7:0]		wid,
-	input		[63:0]		wdata,
-	input		[7:0]		wstrb,
+	input		[C_AXI_ID_WIDTH-1:0]		wid,
+	input		[C_AXI_DATA_WIDTH-1:0]	wdata,
+	input		[C_AXI_DATA_WIDTH/8-1:0]	wstrb,
 	input					wlast,
 	input					wvalid,
 	output 					wready,
 	//ar channel
-	input		[7:0]		arid,
-	input		[31:0]		araddr,
+	input		[C_AXI_ID_WIDTH-1:0]		arid,
+	input		[C_AXI_ADDR_WIDTH-1:0]	araddr,
 	input		[7:0]		arlen,
 	input		[2:0]		arsize,
 	input		[1:0]		arburst,
 	input					arvalid,
 	output 					arready,
 	//b response
-	output 		[7:0]		bid,
+	output 		[C_AXI_ID_WIDTH-1:0]		bid,
 	output 		[1:0]		bresp,
 	output 					bvalid,
 	input					bready,
 	//r response
-	output 		[7:0]		rid,
-	output 		[63:0]		rdata,
+	output 		[C_AXI_ID_WIDTH-1:0]		rid,
+	output 		[C_AXI_DATA_WIDTH-1:0]		rdata,
 	output 		[1:0]		rresp,
 	output 					rlast,
 	output 					rvalid,
@@ -43,33 +47,33 @@ module axi2ahb_bridge_top(
 
 	//ahb_side
 	//ahb output
-	output 		[31:0]		haddr,
+	output 		[C_AXI_ADDR_WIDTH-1:0]		haddr,
 	output 		[1:0]		htrans,
 	output 					hwrite,
 	output 		[2:0]		hsize,
 	output 		[2:0]		hburst,
-	output 	 	[63:0]		hwdata,
+	output 	 	[C_AXI_DATA_WIDTH-1:0]		hwdata,
 	output 	 				hbusreq,
 	output 					hlock,
 	//ahb input
-	input		[63:0]		hrdata,
+	input		[C_AXI_DATA_WIDTH-1:0]	hrdata,
 	input					hready,
 	input		[1:0]		hresp,
 	input					hgrant,
 	input		[3:0]		hmaster
 );
 
-	wire		[31:0]		axi_addr;
+	wire		[C_AXI_ADDR_WIDTH-1:0]	axi_addr;
 	wire					addr_w_en;
 	wire					addr_r_en;
-	wire		[31:0]		ahb_addr;
+	wire		[C_AXI_ADDR_WIDTH-1:0]	ahb_addr;
 	wire					addr_fifo_full;
 	wire					addr_fifo_empty;
 	//data_fifo
-	wire		[63:0]		axi_data;
+	wire		[C_AXI_DATA_WIDTH-1:0]	axi_data;
 	wire					data_w_en;
 	wire					data_r_en;
-	wire		[63:0]		ahb_data;
+	wire		[C_AXI_DATA_WIDTH-1:0]	ahb_data;
 	wire					data_fifo_full;
 	wire					data_fifo_empty;
 	// write or read state fifo (1 write   0 read)
@@ -80,10 +84,10 @@ module axi2ahb_bridge_top(
 	wire					state_fifo_full;
 	wire					state_fifo_empty;
 	//id_send_fifo
-	wire		[8:0]		axi_id;
+	wire		[C_AXI_ID_WIDTH:0]		axi_id;
 	wire					id_send_w_en;
 	wire					id_send_r_en;
-	wire		[8:0]		ahb_id;
+	wire		[C_AXI_ID_WIDTH:0]		ahb_id;
 	wire					id_send_fifo_full;
 	wire					id_send_fifo_empty;
 	//size_fifo
@@ -94,10 +98,10 @@ module axi2ahb_bridge_top(
 	wire					size_fifo_full;
 	wire					size_fifo_empty;
 	//rdata_fifo
-	wire		[63:0]		ahb_rdata;
+	wire		[C_AXI_DATA_WIDTH-1:0]	ahb_rdata;
 	wire					rdata_w_en;
 	wire					rdata_r_en;
-	wire		[63:0]		axi_rdata;
+	wire		[C_AXI_DATA_WIDTH-1:0]	axi_rdata;
 	wire					rdata_fifo_full;
 	wire					rdata_fifo_empty;
 	//resp_fifo
@@ -108,14 +112,18 @@ module axi2ahb_bridge_top(
 	wire					resp_fifo_full;
 	wire					resp_fifo_empty;
 	//id_resp
-	wire		[9:0]		ahb_id_resp;
+	wire		[C_AXI_ID_WIDTH+1:0]	ahb_id_resp;
 	wire					id_resp_w_en;
 	wire					id_resp_r_en;
-	wire		[9:0]		axi_id_resp;
+	wire		[C_AXI_ID_WIDTH+1:0]	axi_id_resp;
 	wire					id_resp_fifo_full;
 	wire					id_resp_fifo_empty;
 
-axi_controller axi_mod(
+axi_controller #(
+	.C_AXI_ID_WIDTH(C_AXI_ID_WIDTH),
+	.C_AXI_ADDR_WIDTH(C_AXI_ADDR_WIDTH),
+	.C_AXI_DATA_WIDTH(C_AXI_DATA_WIDTH)
+) axi_mod(
 	.aclk(aclk),
 	.aresetn(aresetn),
 
@@ -189,7 +197,11 @@ axi_controller axi_mod(
 	.rready(rready)
 );
 
-fifo_wrapper fifo_mod(
+fifo_wrapper #(
+	.C_AXI_ID_WIDTH(C_AXI_ID_WIDTH),
+	.C_AXI_ADDR_WIDTH(C_AXI_ADDR_WIDTH),
+	.C_AXI_DATA_WIDTH(C_AXI_DATA_WIDTH)
+) fifo_mod(
 	.aclk(aclk),
 	.aresetn(aresetn),
 	.hclk(hclk),
@@ -252,7 +264,11 @@ fifo_wrapper fifo_mod(
 	.id_resp_fifo_empty(id_resp_fifo_empty)
 );
 
-ahb_controller ahb_mod(
+ahb_controller #(
+	.C_AXI_ID_WIDTH(C_AXI_ID_WIDTH),
+	.C_AXI_ADDR_WIDTH(C_AXI_ADDR_WIDTH),
+	.C_AXI_DATA_WIDTH(C_AXI_DATA_WIDTH)
+) ahb_mod(
 	.hclk(hclk),
 	.hresetn(hresetn),
 
